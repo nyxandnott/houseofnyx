@@ -1,4 +1,25 @@
-const characters = window.NYX_CHARACTERS || [];
+const collection = window.NYX_CHARACTERS || [];
+const mature = c => c.adult === true || c.tropes.some(tag => /^(nsfw|18[+]|adult)$/i.test(tag.trim()));
+let allowed = false;
+try { allowed = sessionStorage.getItem('nyx-adult') === 'yes'; } catch {}
+const characters = collection.filter(c => allowed || !mature(c));
+const lore = {
+  Elyndor: 'The High Fae share these pages with knights and courtiers. Begin with The Living Realm for a wider view of Elyndor.',
+  Lirenne: 'At McLuhan University, the heir to Lirenne teaches Classical Studies. Follow the royal family from the lecture hall to the court.',
+  'Sons of Lamia': 'Meet the musicians behind Sons of Lamia, starting with Liam Marrow on drums.',
+  'The Ashkari': 'The capital has fallen. The gods have tied your fate to Khar Arzhan, the conqueror who brought down the empire.',
+  Realmsunder: 'Rift Hunters have an audience. Meet the people behind their streaming personas.',
+  'The Divine Tapestry': 'The God of Light was promised your hand. Death has a claim on your fate.',
+  Araya: 'Thavran Korthas holds a conquered kingdom. Your allegiance remains in question.',
+  Daril: 'The Wolf of Lorath brings an army to a marriage negotiation.',
+  Edrath: 'The Stag of Galewynd comes home from war to a marriage complicated by a princess.',
+  Thaloria: 'Kyros inherited the crown. His council chose who would sit beside him.',
+  Contemporary: 'A collection of modern romances, from a stranger at the door with proof of an affair to familiar faces with unfinished business.',
+  Historical: 'Independent stories across the centuries, from the court of a pharaoh to the reign of Maximilian I.'
+};
+function libraryNote(name) {
+  return lore[name] ? '<p class="lore">' + esc(lore[name]) + '</p>' : '';
+}
 const updates = window.NYX_UPDATES || [];
 const byId = id => document.getElementById(id);
 const grid = byId('character-grid');
@@ -73,7 +94,7 @@ function characterCard(character) {
 function matchingStories() {
   const query = search.value.trim().toLowerCase();
   const type = storyTypes.find(control => control.checked).value;
-  return archive.filter(character =>
+  const results = archive.filter(character =>
     (type === 'all' || character.type === type)
     &&
     (genre.value === 'all' || character.genre === genre.value)
@@ -82,6 +103,9 @@ function matchingStories() {
     && [character.name, character.title, character.world, character.genre,
       character.description, ...character.tropes].join(' ').toLowerCase().includes(query)
   );
+  if (byId('sort').value === 'popular') results.sort((a,b) => (b.messages || 0) - (a.messages || 0));
+  if (byId('sort').value === 'name') results.sort((a,b) => a.name.localeCompare(b.name));
+  return results;
 }
 
 function renderCollection() {
@@ -105,6 +129,11 @@ function renderRoute() {
   const character = hash.startsWith('#character-') && characters.find(entry => entry.id === (key === 'haisan' ? 'heisan' : key));
   const renamedWorlds = { France: 'Historical', 'Khar Arzhan': 'The Ashkari', 'Court of Thorns': 'Elyndor', 'Caer Avar': 'Elyndor', Ayara: 'Araya', 'Daril Empire': 'Daril', Galewynd: 'Edrath', 'Contemporary Romance': 'Contemporary' };
   if (hash.startsWith('#world/') && Object.hasOwn(renamedWorlds, key)) key = renamedWorlds[key];
+  if (!allowed && ((hash.startsWith('#character-') && collection.some(c => c.id === key && mature(c))) ||
+      (hash.startsWith('#world/') && !worlds.get(key)?.length && collection.some(c => c.world === key && mature(c))))) {
+    location.replace('#restricted');
+    return;
+  }
   const world = hash.startsWith('#world/') && worlds.get(key);
   const wasDetail = !detail.hidden;
   detail.hidden = !character && !world;
@@ -115,7 +144,7 @@ function renderRoute() {
     return;
   }
 
-  const worldName = character ? character.world : key;
+  const worldName = character ? (character.tropes.includes('Historical') ? 'Historical' : character.world) : key;
   const worldLink = `#world/${encodeURIComponent(worldName)}`;
   const title = character ? character.name : worldName;
   document.title = `${title} | House of Nyx`;
@@ -135,7 +164,8 @@ function renderRoute() {
         ${/^https?:\/\//i.test(character.url) ? `<a class="button button-primary" href="${esc(character.url)}" target="_blank" rel="noopener noreferrer">Open on DreamJourneyAI ↗</a>`
           : '<p class="link-note">DreamJourneyAI link coming soon.</p>'}
       </div>
-    </article>` : `<h1 tabindex="-1">${esc(title)}</h1><div class="character-grid">${world.map(characterCard).join('')}</div>`}`;
+    </article>
+    ${worlds.get(worldName)?.some(c=>c!==character) ? `<h2 class="related">More from ${esc(worldName)}</h2><div class="character-grid">${worlds.get(worldName).filter(c=>c!==character).slice(0,4).map(characterCard).join('')}</div>` : ''}` : `<h1 tabindex="-1">${esc(title)}</h1>${libraryNote(key)}<div class="character-grid">${world.map(characterCard).join('')}</div>`}`;
   window.scrollTo(0, 0);
   detail.querySelector('h1').focus({ preventScroll: true });
 }
@@ -143,9 +173,10 @@ function renderRoute() {
 addOptions(genre, archive.map(character => character.genre));
 addOptions(trope, archive.flatMap(character => character.tropes));
 search.addEventListener('input', renderCollection);
-for (const filter of [genre, trope, savedOnly, ...storyTypes]) filter.addEventListener('change', renderCollection);
+for (const filter of [byId('sort'), genre, trope, savedOnly, ...storyTypes]) filter.addEventListener('change', renderCollection);
 byId('clear').addEventListener('click', () => {
   search.value = '';
+  byId('sort').value = 'default';
   genre.value = trope.value = 'all';
   savedOnly.checked = false;
   storyTypes[0].checked = true;
@@ -200,9 +231,7 @@ if (popular.length) {
     <div class="character-grid">${other.map(characterCard).join('')}</div></details>`;
 }
 
-byId('progress-grid').innerHTML = ['heisan', 'dracula', 'caedric-nondros', 'tykan-aendart', 'conall-thanlar']
-  .map(id => characters.find(character => character.id === id && character.inProgress))
-  .filter(Boolean).map(characterCard).join('');
+byId('progress-grid').innerHTML = characters.filter(entry => entry.inProgress).map(characterCard).join('');
 
 byId('world-grid').innerHTML = [...worlds].filter(([, entries]) => entries.length).map(([world, entries]) =>
   `<a class="world-card" href="#world/${encodeURIComponent(world)}">${portrait(entries[0], 'world-art')}<h3>${esc(world)}</h3>
@@ -230,3 +259,113 @@ navigation.addEventListener('click', event => {
 renderCollection();
 renderRoute();
 window.addEventListener('hashchange', renderRoute);
+
+byId('shelf').addEventListener('click', () => {
+  byId('clear').click();
+  savedOnly.checked = true;
+  renderCollection();
+});
+
+// Render a repeating 16-bar miniature locally. Playback begins only on request.
+function waltz() {
+  const rate = 22050, beat = 0.58;
+  const tune = [74,77,81,83,81,77,76,72,69,72,76,79,77,74,72,70,74,77,76,73,69,73,76,81,
+                86,81,77,83,81,77,79,76,72,76,79,84,82,77,74,76,73,69,74,77,81,74,0,0];
+  const chords = [[50,57,65],[43,58,62],[48,55,64],[45,60,64],[46,53,62],[43,58,62],[45,57,64],[45,61,64],
+                  [50,57,65],[43,58,62],[48,55,64],[48,60,64],[46,53,62],[45,57,64],[50,57,65],[50,57,65]];
+  const samples = new Float32Array(Math.ceil(rate * beat * tune.length));
+  function bell(key,start,gain) {
+    const omega = 2*Math.PI*440*2**((key-69)/12);
+    for(let i=0;i<rate*2.5;i++){
+      const t=i/rate;
+      samples[(Math.floor(start*beat*rate)+i)%samples.length] += gain*Math.min(1,t*90)*Math.exp(-3*t)*(Math.sin(omega*t)+0.18*Math.sin(omega*t*3.01));
+    }
+  }
+  tune.forEach((key,i)=>{
+    if(key) bell(key,i,.28);
+    bell(chords[Math.floor(i/3)][i%3],i,.15);
+  });
+  const bytes=new ArrayBuffer(44+samples.length*2), view=new DataView(bytes);
+  const word=(offset,value)=>view.setUint32(offset,value,true);
+  new Uint8Array(bytes).set(new TextEncoder().encode('RIFF    WAVEfmt '));
+  word(4,bytes.byteLength-8); word(16,16); word(20,65537); word(24,rate);
+  word(28,rate*2); word(32,1048578); word(36,0x61746164); word(40,samples.length*2);
+  samples.forEach((v,i)=>view.setInt16(44+2*i,v*32767,true));
+  return URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+}
+document.querySelector('#music audio').src = waltz();
+
+const unlock = byId('unlock');
+if (allowed) {
+  unlock.textContent = 'Hide adult stories';
+  byId('notice').textContent = 'Adult stories are visible in this tab.';
+  byId('mature-grid').innerHTML = archive.filter(mature).map(characterCard).join('');
+}
+unlock.onclick = () => {
+  try {
+    sessionStorage.setItem('nyx-adult', allowed ? 'no' : 'yes');
+    history.replaceState(null, '', '#restricted');
+    location.reload();
+  } catch {
+    byId('notice').textContent = 'Enable session storage to change this preference.';
+  }
+};
+
+const album = byId('album');
+const viewer = byId('viewer');
+const portraits = archive.filter(c => c.image);
+addOptions(album, [...worlds].filter(([,list])=>list.some(c=>c.image)).map(([name])=>name));
+let page = 0;
+function showAlbum() {
+  const list = album.value ? worlds.get(album.value).filter(c=>c.image) : portraits;
+  const pages = Math.ceil(list.length / 6);
+  byId('page-count').textContent = (page+1) + ' / ' + pages;
+  byId('prev').disabled = !page;
+  byId('next').disabled = page+1 >= pages;
+  byId('plates').replaceChildren(...list.slice(page*6,page*6+6).map(c=>{
+    const button = document.createElement('button');
+    button.innerHTML = portrait(c) + '<span>' + esc(c.name) + '</span>';
+    button.onclick = () => {
+      const art = viewer.querySelector('img');
+      art.src = c.image;
+      art.alt = c.name;
+      byId('caption').textContent = c.name + ' · Read profile ↗';
+      byId('caption').href = '#character-' + encodeURIComponent(c.id);
+      viewer.showModal();
+    };
+    return button;
+  }));
+}
+album.onchange = () => { page=0; showAlbum(); };
+byId('prev').onclick = () => { page--; showAlbum(); };
+byId('next').onclick = () => { page++; showAlbum(); };
+window.addEventListener('hashchange',()=>viewer.close());
+showAlbum();
+
+const letter = byId('letter');
+function draft() {
+  const data = new FormData(letter);
+  const title = data.get('kind') + (data.get('subject').trim() ? ' · '+data.get('subject').trim() : '');
+  return {title, body:data.get('idea').trim()};
+}
+letter.oninput = () => { byId('receipt').textContent=''; };
+letter.onsubmit = event => {
+  event.preventDefault();
+  const request = draft();
+  if (!request.body) {
+    byId('receipt').textContent='Please add your idea.';
+    return;
+  }
+  window.open('https://github.com/nyxandnott/houseofnyx/issues/new?' + new URLSearchParams(request), '_blank','noopener,noreferrer');
+};
+byId('copy').onclick = async () => {
+  const {title,body} = draft();
+  if (!body) return letter.elements.idea.focus();
+  try {
+    await navigator.clipboard.writeText(title+'\n\n'+body);
+    byId('receipt').textContent='Draft copied.';
+  } catch {
+    letter.elements.idea.select();
+    byId('receipt').textContent='Copy the selected text.';
+  }
+};
