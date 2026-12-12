@@ -73,7 +73,7 @@ function characterCard(character) {
 function matchingStories() {
   const query = search.value.trim().toLowerCase();
   const type = storyTypes.find(control => control.checked).value;
-  return archive.filter(character =>
+  const results = archive.filter(character =>
     (type === 'all' || character.type === type)
     &&
     (genre.value === 'all' || character.genre === genre.value)
@@ -82,6 +82,9 @@ function matchingStories() {
     && [character.name, character.title, character.world, character.genre,
       character.description, ...character.tropes].join(' ').toLowerCase().includes(query)
   );
+  if (byId('sort').value === 'popular') results.sort((a,b) => (b.messages || 0) - (a.messages || 0));
+  if (byId('sort').value === 'name') results.sort((a,b) => a.name.localeCompare(b.name));
+  return results;
 }
 
 function renderCollection() {
@@ -143,9 +146,10 @@ function renderRoute() {
 addOptions(genre, archive.map(character => character.genre));
 addOptions(trope, archive.flatMap(character => character.tropes));
 search.addEventListener('input', renderCollection);
-for (const filter of [genre, trope, savedOnly, ...storyTypes]) filter.addEventListener('change', renderCollection);
+for (const filter of [byId('sort'), genre, trope, savedOnly, ...storyTypes]) filter.addEventListener('change', renderCollection);
 byId('clear').addEventListener('click', () => {
   search.value = '';
+  byId('sort').value = 'default';
   genre.value = trope.value = 'all';
   savedOnly.checked = false;
   storyTypes[0].checked = true;
@@ -200,9 +204,7 @@ if (popular.length) {
     <div class="character-grid">${other.map(characterCard).join('')}</div></details>`;
 }
 
-byId('progress-grid').innerHTML = ['heisan', 'dracula', 'caedric-nondros', 'tykan-aendart', 'conall-thanlar']
-  .map(id => characters.find(character => character.id === id && character.inProgress))
-  .filter(Boolean).map(characterCard).join('');
+byId('progress-grid').innerHTML = characters.filter(entry => entry.inProgress).map(characterCard).join('');
 
 byId('world-grid').innerHTML = [...worlds].filter(([, entries]) => entries.length).map(([world, entries]) =>
   `<a class="world-card" href="#world/${encodeURIComponent(world)}">${portrait(entries[0], 'world-art')}<h3>${esc(world)}</h3>
