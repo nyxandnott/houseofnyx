@@ -90,3 +90,42 @@ h3{font-size:22px}
 .profile-art img,.featured-story img{max-height:65vh}
 footer{flex-wrap:wrap}
 }
+
+/* The study */
+:root{--ink:#0a101d;--gold:#edca98}
+.hero{background:radial-gradient(ellipse at 32% 53%,#162943,transparent 69%),#090f1b}
+.study-art{width:67%;mask-image:linear-gradient(90deg,transparent,#000 48%);object-position:center 28%}
+.study-copy{padding:clamp(65px,6.5vw,120px) 7%}
+.study-intro{font:400 clamp(34px,3.7vw,68px)/1.04 var(--serif);margin:18px 0}
+.intro,#music p:not(.eyebrow){color:var(--soft);line-height:1.7;margin-bottom:30px}
+.ribbon{display:flex;justify-content:space-evenly;align-items:center;background:#15283b;color:var(--gold);padding:15px 0;text-transform:uppercase;font-size:11px;letter-spacing:.18em;border-bottom:1px solid #655544}
+.note,#music,.player{display:flex;align-items:center;gap:28px}
+.note{padding:30px 0;font-size:14px;color:var(--soft)}
+.note h2{font:italic 26px var(--serif);color:var(--gold);margin-bottom:5px}
+.note>span,.player>span{font-size:42px;color:var(--gold)}
+.note a{margin-left:auto;white-space:nowrap;color:var(--gold)}
+#featured .section-heading h2{font:italic 34px var(--serif)}
+#featured .featured-story{grid-template-columns:clamp(175px,19vw,305px) 1fr;background:linear-gradient(120deg,#1b3542,#101929);padding:24px;border:1px solid var(--line)}
+.featured-copy{max-width:620px}
+.featured-copy h3{font-size:clamp(32px,3.3vw,52px)}
+#progress-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#music{justify-content:space-between}
+.player{padding:26px;background:#172842;border:1px solid #76654f;border-radius:12px;color:var(--soft)}
+.player strong{font:25px var(--serif);color:var(--gold)}
+.player>span{display:grid;place-items:center;border-radius:50%;width:104px;height:104px;background:repeating-radial-gradient(#070d17 0 3px,#293547 4px)}
+audio{display:block;margin-top:14px;width:min(300px,65vw);height:40px}
+@media(max-width:1100px){#progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.player>span{display:none}}
+@media(max-width:700px){
+.study-art{width:108%;mask-image:linear-gradient(black 46%,transparent)}
+.study-copy{padding:58vw 3% 30px}
+.study-intro{font-size:32px;margin:8px 0}
+.intro{font-size:13px;margin:12px auto 20px}
+.intro br,.note>span{display:none}
+.study-links{flex-wrap:wrap;gap:12px;font-size:12px}
+.ribbon{font-size:9px;letter-spacing:0;text-align:center;gap:6px;padding:12px 5px}
+.note,#music{flex-direction:column;align-items:start;gap:14px}
+.note a{margin:0}
+#featured .featured-story{grid-template-columns:1fr;padding:16px}
+#music p:not(.eyebrow){margin-bottom:0}
+.player{width:100%;justify-content:center}
+}
