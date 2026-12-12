@@ -129,3 +129,38 @@ audio{display:block;margin-top:14px;width:min(300px,65vw);height:40px}
 #music p:not(.eyebrow){margin-bottom:0}
 .player{width:100%;justify-content:center}
 }
+
+/* Reading rooms */
+.navigation{gap:1.45vw}
+.section h2 i{color:#e4bc88}
+.section:not(.detail-view)::after{content:'✧';position:absolute;bottom:-14px;left:50%;background:var(--ink);padding:0 12px;color:var(--gold);transform:translateX(-50%)}
+#hero-title{color:#fff1d7;text-shadow:0 4px 24px #07111e}
+.lore{max-width:680px;font:italic 23px/1.4 var(--serif);color:var(--soft);margin-bottom:32px}
+.related{margin-top:45px;font-size:34px}
+.gallery-tools{display:flex;align-items:center;gap:15px;margin:20px 0;flex-wrap:wrap}
+.gallery-tools button,#viewer button{font-size:24px;color:var(--gold)}
+.gallery-tools button:disabled{opacity:.3;cursor:default}
+#page-count{margin-left:auto}
+#plates{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+#plates button{padding:0;align-self:start;font:19px var(--serif)}
+#plates .portrait{border-radius:50% 50% 3px 3px;border:1px solid #a58659;outline:1px solid #725d42;outline-offset:-6px;margin-bottom:14px;aspect-ratio:3/4}
+#plates button:hover img{transform:scale(1.04)}
+#viewer{background:#0e1929;color:var(--gold);border:1px solid;padding:12px;text-align:center;width:min(92vw,580px)}
+#viewer::backdrop{background:#020914dd}
+#viewer form{text-align:right}
+#viewer img{max-height:65vh;object-fit:contain;margin-bottom:12px}
+#requests{display:grid;grid-template-columns:1fr 1.25fr;gap:6%}
+#delivery,#receipt{color:var(--soft);font-size:14px}
+#letter{border:1px solid #7d6449;outline:1px solid #443e37;outline-offset:-6px;background:#111f31;padding:28px}
+#letter label{display:block;margin-bottom:14px;color:var(--gold)}
+#letter input,#letter select,#letter textarea{display:block;font:15px/1.5 sans-serif;color:#fff2de;background:var(--ink);border:1px solid var(--line);padding:10px;width:100%;margin-top:5px;resize:vertical}
+#restricted p{max-width:640px}
+@media(max-width:980px){#plates{grid-template-columns:repeat(3,1fr)}.navigation.open{gap:15px}}
+@media(max-width:700px){
+#plates{grid-template-columns:repeat(2,1fr)}
+#requests{grid-template-columns:1fr;gap:12px}
+.gallery-tools label{width:100%}
+#album{max-width:54%}
+#letter{padding:18px}
+#copy{padding:10px}
+}
