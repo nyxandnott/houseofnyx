@@ -232,3 +232,38 @@ navigation.addEventListener('click', event => {
 renderCollection();
 renderRoute();
 window.addEventListener('hashchange', renderRoute);
+
+byId('shelf').addEventListener('click', () => {
+  byId('clear').click();
+  savedOnly.checked = true;
+  renderCollection();
+});
+
+// Render a repeating 16-bar miniature locally. Playback begins only on request.
+function waltz() {
+  const rate = 22050, beat = 0.58;
+  const tune = [74,77,81,83,81,77,76,72,69,72,76,79,77,74,72,70,74,77,76,73,69,73,76,81,
+                86,81,77,83,81,77,79,76,72,76,79,84,82,77,74,76,73,69,74,77,81,74,0,0];
+  const chords = [[50,57,65],[43,58,62],[48,55,64],[45,60,64],[46,53,62],[43,58,62],[45,57,64],[45,61,64],
+                  [50,57,65],[43,58,62],[48,55,64],[48,60,64],[46,53,62],[45,57,64],[50,57,65],[50,57,65]];
+  const samples = new Float32Array(Math.ceil(rate * beat * tune.length));
+  function bell(key,start,gain) {
+    const omega = 2*Math.PI*440*2**((key-69)/12);
+    for(let i=0;i<rate*2.5;i++){
+      const t=i/rate;
+      samples[(Math.floor(start*beat*rate)+i)%samples.length] += gain*Math.min(1,t*90)*Math.exp(-3*t)*(Math.sin(omega*t)+0.18*Math.sin(omega*t*3.01));
+    }
+  }
+  tune.forEach((key,i)=>{
+    if(key) bell(key,i,.28);
+    bell(chords[Math.floor(i/3)][i%3],i,.15);
+  });
+  const bytes=new ArrayBuffer(44+samples.length*2), view=new DataView(bytes);
+  const word=(offset,value)=>view.setUint32(offset,value,true);
+  new Uint8Array(bytes).set(new TextEncoder().encode('RIFF    WAVEfmt '));
+  word(4,bytes.byteLength-8); word(16,16); word(20,65537); word(24,rate);
+  word(28,rate*2); word(32,1048578); word(36,0x61746164); word(40,samples.length*2);
+  samples.forEach((v,i)=>view.setInt16(44+2*i,v*32767,true));
+  return URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));
+}
+document.querySelector('#music audio').src = waltz();
